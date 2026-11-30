@@ -18,7 +18,7 @@ These jobs run on every push, in parallel with the tests (CLA-0034), and each fa
 
 | Scan | Tool | What it checks |
 |---|---|---|
-| Secrets | [gitleaks](https://github.com/gitleaks/gitleaks) CLI | Keys, tokens and passwords in the pushed commits (CLA-0026) |
+| Secrets | [Betterleaks](https://github.com/betterleaks/betterleaks) CLI | Keys, tokens and passwords in the pushed commits (CLA-0026) |
 | Forbidden files | a script in the app | Real env files, dumps, backups and `*.local.json` files (CLA-0026) |
 | NuGet packages | [lucem-labs/nuget-audit-action](https://github.com/lucem-labs/nuget-audit-action) | Vulnerable direct and transitive packages, at every severity |
 | npm packages | [OSV-Scanner](https://github.com/google/osv-scanner) | Vulnerable packages in `frontend/package-lock.json` |
@@ -28,7 +28,7 @@ These jobs run on every push, in parallel with the tests (CLA-0034), and each fa
 | Dockerfiles | [Trivy](https://github.com/aquasecurity/trivy) in config mode | Containers that run as root, secrets in images, missing healthchecks |
 
 - Trivy has no Compose scanner, so Compose files are left to review.
-- Every action, the `lucem-labs/*` ones included, is pinned to a full commit SHA, and zizmor's config enforces it. Scanner binaries that a job downloads are pinned to a version and checked against a SHA-256 before they run.
+- Every action, the `lucem-labs/*` ones included, is pinned to a full commit SHA, and zizmor's config enforces it. The scanner binaries come from the CI runner image, which pins each one. A job downloads none, and fails with a message that names a scanner its runner lacks.
 
 ### Level 2: weekly, on `main`
 
@@ -48,7 +48,7 @@ The same workflow runs an [OWASP ZAP](https://www.zaproxy.org) baseline scan aga
   - Semgrep and ZAP have no end-date field, so a rule is turned off only together with an open `security-suppression` issue that gives the reason and the end date. The informational ZAP rules that fire on every single-page app may be set to `INFO` in the generated rules file without one.
 - The app's suppression check fails a run on a missing, past or too distant date.
 - A vulnerable npm package that another package pins is forced to the fixed release with an `overrides` entry, with the reason in the pull request. Only when no fixed release exists does it get a suppression.
-- gitleaks false positives go in `.gitleaksignore` by fingerprint. A real secret is never suppressed: it is rotated, and the commit is rewritten before the merge.
+- Betterleaks false positives go by fingerprint in `.betterleaksignore`, or in the `.gitleaksignore` an app already has. Its `generic-password` rule is off in `.betterleaks.toml`: it reports placeholders in example env files and passwords in tests. A real secret is never suppressed: it is rotated, and the commit is rewritten before the merge.
 
 ### Scope
 

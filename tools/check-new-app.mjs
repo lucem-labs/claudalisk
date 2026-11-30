@@ -11,6 +11,7 @@ import { builtRegistry, readJson, repositoryRoot, spawnArguments } from './regis
 
 const ROOT = 'Proof'
 const NAME = 'proof-app'
+const OSV_SCANNER_IMAGE = 'ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde'
 
 const INSTALL = ['ci', '--ignore-scripts', '--no-audit', '--no-fund']
 
@@ -36,14 +37,8 @@ export function missingServices(listed, expected) {
   return expected.filter((service) => !services.includes(service))
 }
 
-async function scanLockfiles(app, work) {
-  if (process.platform !== 'linux') {
-    console.log(`Skipped: the pinned OSV-Scanner is a Linux binary and this is ${process.platform}. CI runs this step.`)
-    return
-  }
-  const tools = join(work, 'security-tools')
-  await runAsync('node', ['scripts/install-security-tools.mjs', '--tool', 'osv-scanner', '--destination', tools], app)
-  await runAsync(join(tools, 'osv-scanner'), ['scan', '--config', 'osv-scanner.toml', '--lockfile', 'package-lock.json', '--lockfile', 'frontend/package-lock.json'], app)
+async function scanLockfiles(app) {
+  await runAsync('docker', ['run', '--rm', '--volume', `${app}:/app`, '--workdir', '/app', OSV_SCANNER_IMAGE, 'scan', '--config', 'osv-scanner.toml', '--lockfile', 'package-lock.json', '--lockfile', 'frontend/package-lock.json'], app)
 }
 
 async function checkCompose(app, work) {
@@ -109,7 +104,7 @@ async function main() {
         await runAsync('node', [`scripts/${script}.mjs`], app)
       }
     })
-    await step('npm packages (OSV-Scanner)', () => scanLockfiles(app, work))
+    await step('npm packages (OSV-Scanner)', () => scanLockfiles(app))
     await step('Compose files', () => checkCompose(app, work))
     await step('Register in a stubbed machine registry', () => checkRegistration(app, work))
     await step('Finish, dry run', () => finishApp({ appRoot: app, dryRun: true }))

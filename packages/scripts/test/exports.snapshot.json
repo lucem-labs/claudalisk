@@ -25,6 +25,15 @@
   "./check-migrations": [
     "checkMigrationsAgainstMain"
   ],
+  "./check-scanners": [
+    "SCANNERS",
+    "USAGE",
+    "UsageError",
+    "checkScanners",
+    "findScanner",
+    "main",
+    "parseArgs"
+  ],
   "./check-source-hygiene": [
     "checkSourceHygiene",
     "inFixtures",
@@ -60,16 +69,6 @@
   "./init": [
     "init",
     "promptHidden"
-  ],
-  "./install-security-tools": [
-    "SECURITY_TOOLS",
-    "USAGE",
-    "UsageError",
-    "download",
-    "installSecurityTools",
-    "installTool",
-    "main",
-    "parseArgs"
   ],
   "./migrate": [
     "findApiProject",

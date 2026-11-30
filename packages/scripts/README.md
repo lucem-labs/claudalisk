@@ -29,7 +29,7 @@ runMain(deploy)
 | `scripts/check-version.mjs` | `@claudalisk/scripts/check-version` | Fails when the root `package.json` has no Semantic Versioning `version`, or when it is not higher than the one on `origin/main` (CLA-0099). A commit that is already on `origin/main` passes |
 | `scripts/no-comments.mjs` | `@claudalisk/scripts/no-comments` | `[<root>] [--skip <path>]...`: fails when a tracked file has a comment (CLA-0035) |
 | `scripts/check-e2e-locators.mjs` | `@claudalisk/scripts/check-e2e-locators` | `[<folder>]`: fails on CSS and element locators in the end-to-end tests, `frontend/e2e` of the app by default (CLA-0070) |
-| `scripts/install-security-tools.mjs` | `@claudalisk/scripts/install-security-tools` | `--tool <name>[,<name>]... [--destination <folder>]`: downloads gitleaks, OSV-Scanner, Trivy, zizmor or uv at a release pinned in the package and refuses a download whose SHA-256 differs (CLA-0071) |
+| `scripts/check-scanners.mjs` | `@claudalisk/scripts/check-scanners` | `--tool <name>[,<name>]...`: fails with a message that names each of betterleaks, osv-scanner, trivy, uv or zizmor the runner lacks. The CI runner image carries the scanners and sets `CI_SCANNER_<NAME>` (`CI_SCANNER_OSV_SCANNER` for osv-scanner) to the path of each binary; the command runs its version command and adds its folder to `GITHUB_PATH` (CLA-0071) |
 | `scripts/scan-images.mjs` | `@claudalisk/scripts/scan-images` | `[--build] [--scan] --image <name>=<Dockerfile>...`: builds the images and scans each with Trivy from a `docker save` archive (CLA-0071) |
 | `scripts/zap-baseline.mjs` | `@claudalisk/scripts/zap-baseline` | `--target http://<app>.dev.localhost [--proxy-host <IPv4 address>]`: the ZAP baseline against dev with `.zap/rules.tsv` (CLA-0071). Without `--proxy-host` it attaches ZAP to the machine-wide proxy's network from `~/.claudalisk/apps.json` (`traefik` when the registry names none) and maps dev to the proxy container's address there, and falls back to `host.docker.internal` when no proxy container runs |
 | `scripts/trx-annotations.mjs` | `@claudalisk/scripts/trx-annotations` | `<TRX results folder>`: turns the failing tests of .NET TRX reports into annotations and a job summary (CLA-0076) |
@@ -41,7 +41,7 @@ runMain(deploy)
 
 `@claudalisk/scripts/fake-runner` is the injectable command runner the library's own tests use, for an app's tests of its entries.
 
-The environment commands refuse to run when `CI` or `GITHUB_ACTIONS` is set. check-migrations, check-version and the CI-run scripts (no-comments, check-e2e-locators, install-security-tools, scan-images, zap-baseline, trx-annotations, base-status, free-ports, check-forbidden-files, check-source-hygiene, check-suppressions) run in CI.
+The environment commands refuse to run when `CI` or `GITHUB_ACTIONS` is set. check-migrations, check-version and the CI-run scripts (no-comments, check-e2e-locators, check-scanners, scan-images, zap-baseline, trx-annotations, base-status, free-ports, check-forbidden-files, check-source-hygiene, check-suppressions) run in CI.
 
 ## Conventions
 

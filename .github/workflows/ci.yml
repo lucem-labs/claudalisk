@@ -44,14 +44,11 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
-      - name: Install zizmor
-        run: node tools/install-security-tools.mjs --tool zizmor
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
       - name: Template workflows (zizmor)
-        run: zizmor --config templates/app/.github/zizmor.yml templates/app/.github/workflows
+        run: docker run --rm --volume "$PWD:/repo" --workdir /repo --env GH_TOKEN "$ZIZMOR_IMAGE" --config templates/app/.github/zizmor.yml templates/app/.github/workflows
         env:
           GH_TOKEN: ${{ github.token }}
+          ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.31.1@sha256:42d409dbb851d4c5d35a058cf042b828bea1e3f2884378c526eb0974780e18d9
 
   registry:
     runs-on: ubuntu-latest
