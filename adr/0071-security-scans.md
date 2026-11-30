@@ -28,7 +28,7 @@ These jobs run on every push, in parallel with the tests (CLA-0034), and each fa
 | Dockerfiles | [Trivy](https://github.com/aquasecurity/trivy) in config mode | Containers that run as root, secrets in images, missing healthchecks |
 
 - Trivy has no Compose scanner, so Compose files are left to review.
-- Every action, the `lucem-labs/*` ones included, is pinned to a full commit SHA, and zizmor's config enforces it. Scanner binaries that a job downloads are pinned to a version and checked against a SHA-256 before they run.
+- Every action, the `lucem-labs/*` ones included, is pinned to a full commit SHA, and zizmor's config enforces it. The scanner binaries come from the CI runner image, which pins each one. A job downloads none, and fails with a message that names a scanner its runner lacks.
 
 ### Level 2: weekly, on `main`
 

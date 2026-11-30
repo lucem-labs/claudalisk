@@ -21,7 +21,7 @@ const commands = {
   'check-version': 'checkVersion',
   'no-comments': 'noComments',
   'check-e2e-locators': 'checkE2eLocators',
-  'install-security-tools': 'installSecurityTools',
+  'check-scanners': 'checkScanners',
   'scan-images': 'scanImages',
   'zap-baseline': 'zapBaseline',
   'trx-annotations': 'trxAnnotations',

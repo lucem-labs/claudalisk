@@ -39,11 +39,9 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Install scanners
+      - name: Check scanners
         id: tools
-        run: node scripts/install-security-tools.mjs --tool osv-scanner
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-scanners.mjs --tool osv-scanner
 
       - name: NuGet packages
         if: ${{ !cancelled() }}
@@ -73,10 +71,8 @@ jobs:
       - name: Install the scripts package
         run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Install scanners
-        run: node scripts/install-security-tools.mjs --tool trivy
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+      - name: Check scanners
+        run: node scripts/check-scanners.mjs --tool trivy
 
       - name: Build the images
         run: node scripts/scan-images.mjs --build --image <app>-api=backend/<Root>.Api/Dockerfile --image <app>-frontend=frontend/Dockerfile

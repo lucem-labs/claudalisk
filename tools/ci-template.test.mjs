@@ -201,12 +201,12 @@ test('the security job runs the checks of CLA-0026 and CLA-0071, each even when 
   assert.ok(signatures > steps.findIndex(isRootInstall));
 });
 
-test('each security step runs its command, and the scanners only when they were installed', () => {
+test('each security step runs its command, and the scanners only when the runner has them', () => {
   const steps = ci.jobs.security.steps;
   const always = '${{ !cancelled() }}';
   const installed = "${{ !cancelled() && steps.tools.outcome == 'success' }}";
   const install = steps.find((step) => step.id === 'tools');
-  assert.equal(install.run, 'node scripts/install-security-tools.mjs --tool gitleaks,osv-scanner,trivy,zizmor,uv');
+  assert.equal(install.run, 'node scripts/check-scanners.mjs --tool gitleaks,osv-scanner,trivy,zizmor,uv');
   const expected = [
     ['gitleaks', 'gitleaks git --redact --exit-code 1 .', installed],
     ['OSV-Scanner', 'osv-scanner scan --config osv-scanner.toml --lockfile package-lock.json --lockfile frontend/package-lock.json', installed],
