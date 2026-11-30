@@ -5,7 +5,7 @@ import { dirname } from 'node:path';
 export const USAGE = 'Usage: node scripts/check-scanners.mjs --tool <name>[,<name>]...';
 
 export const SCANNERS = {
-  gitleaks: { variable: 'CI_SCANNER_GITLEAKS', versionArgs: ['version'] },
+  betterleaks: { variable: 'CI_SCANNER_BETTERLEAKS', versionArgs: ['version'] },
   'osv-scanner': { variable: 'CI_SCANNER_OSV_SCANNER', versionArgs: ['--version'] },
   trivy: { variable: 'CI_SCANNER_TRIVY', versionArgs: ['--version'] },
   uv: { variable: 'CI_SCANNER_UV', versionArgs: ['--version'] },

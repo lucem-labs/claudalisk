@@ -22,7 +22,7 @@ test('every scanner has its own variable, CI_SCANNER_ and its name in capitals',
 });
 
 test('parseArgs reads comma-separated and repeated --tool values once each', () => {
-  assert.deepEqual(parseArgs(['--tool', 'gitleaks, trivy', '--tool', 'trivy,uv']), { tools: ['gitleaks', 'trivy', 'uv'] });
+  assert.deepEqual(parseArgs(['--tool', 'betterleaks, trivy', '--tool', 'trivy,uv']), { tools: ['betterleaks', 'trivy', 'uv'] });
 });
 
 test('parseArgs refuses missing values, unknown arguments and unknown scanners, with the usage line', () => {
@@ -47,19 +47,19 @@ test('findScanner reports a variable that names no executable file, without runn
 test('findScanner reports a binary whose version command fails, with each scanner asked in its own way', () => {
   const asked = [];
   const version = (path, args) => { asked.push([path, ...args]); return { failure: 'no such file or directory' }; };
-  const env = { CI_SCANNER_GITLEAKS: '/bin/gitleaks', CI_SCANNER_OSV_SCANNER: '/bin/osv-scanner' };
-  assert.equal(findScanner('gitleaks', { env, isExecutable: () => true, version }).problem, 'gitleaks: /bin/gitleaks version failed: no such file or directory');
+  const env = { CI_SCANNER_BETTERLEAKS: '/bin/betterleaks', CI_SCANNER_OSV_SCANNER: '/bin/osv-scanner' };
+  assert.equal(findScanner('betterleaks', { env, isExecutable: () => true, version }).problem, 'betterleaks: /bin/betterleaks version failed: no such file or directory');
   assert.equal(findScanner('osv-scanner', { env, isExecutable: () => true, version }).problem, 'osv-scanner: /bin/osv-scanner --version failed: no such file or directory');
-  assert.deepEqual(asked, [['/bin/gitleaks', 'version'], ['/bin/osv-scanner', '--version']]);
+  assert.deepEqual(asked, [['/bin/betterleaks', 'version'], ['/bin/osv-scanner', '--version']]);
 });
 
 test('main logs each scanner with its version and adds each folder to GITHUB_PATH once', (t) => {
   const githubPath = join(folder(t), 'github_path');
-  const env = { CI_SCANNER_GITLEAKS: '/usr/local/bin/gitleaks', CI_SCANNER_TRIVY: '/usr/local/bin/trivy', CI_SCANNER_UV: '/opt/uv/uv', GITHUB_PATH: githubPath };
+  const env = { CI_SCANNER_BETTERLEAKS: '/usr/local/bin/betterleaks', CI_SCANNER_TRIVY: '/usr/local/bin/trivy', CI_SCANNER_UV: '/opt/uv/uv', GITHUB_PATH: githubPath };
   const logs = [];
-  main(['--tool', 'gitleaks,trivy,uv'], { env, log: (line) => logs.push(line), io: present });
+  main(['--tool', 'betterleaks,trivy,uv'], { env, log: (line) => logs.push(line), io: present });
   assert.deepEqual(logs, [
-    'gitleaks at /usr/local/bin/gitleaks: /usr/local/bin/gitleaks 1.2.3',
+    'betterleaks at /usr/local/bin/betterleaks: /usr/local/bin/betterleaks 1.2.3',
     'trivy at /usr/local/bin/trivy: /usr/local/bin/trivy 1.2.3',
     'uv at /opt/uv/uv: /opt/uv/uv 1.2.3',
   ]);
@@ -68,10 +68,10 @@ test('main logs each scanner with its version and adds each folder to GITHUB_PAT
 
 test('main fails with a message that names every missing scanner and leaves GITHUB_PATH alone', (t) => {
   const githubPath = join(folder(t), 'github_path');
-  const env = { CI_SCANNER_GITLEAKS: '/usr/local/bin/gitleaks', CI_SCANNER_ZIZMOR: '/gone/zizmor', GITHUB_PATH: githubPath };
+  const env = { CI_SCANNER_BETTERLEAKS: '/usr/local/bin/betterleaks', CI_SCANNER_ZIZMOR: '/gone/zizmor', GITHUB_PATH: githubPath };
   const logs = [];
   const io = { isExecutable: (path) => path !== '/gone/zizmor', version: present.version };
-  assert.throws(() => main(['--tool', 'gitleaks,osv-scanner,trivy,zizmor'], { env, log: (line) => logs.push(line), io }), (error) => {
+  assert.throws(() => main(['--tool', 'betterleaks,osv-scanner,trivy,zizmor'], { env, log: (line) => logs.push(line), io }), (error) => {
     assert.equal(error.message, [
       'This runner lacks osv-scanner, trivy, zizmor.',
       '  - osv-scanner: CI_SCANNER_OSV_SCANNER is not set.',
@@ -81,7 +81,7 @@ test('main fails with a message that names every missing scanner and leaves GITH
     ].join('\n'));
     return true;
   });
-  assert.deepEqual(logs, ['gitleaks at /usr/local/bin/gitleaks: /usr/local/bin/gitleaks 1.2.3']);
+  assert.deepEqual(logs, ['betterleaks at /usr/local/bin/betterleaks: /usr/local/bin/betterleaks 1.2.3']);
   assert.equal(existsSync(githubPath), false);
 });
 

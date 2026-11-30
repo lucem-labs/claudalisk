@@ -3,7 +3,7 @@
 - **Status:** accepted
 - **Date:** 2026-10-24
 - **Area:** workflow
-- **Enforced by:** `.gitignore`; guardrail hook (ask on force-adding ignored env, backup or dump files); CI (gitleaks secret scan and a forbidden-file check)
+- **Enforced by:** `.gitignore`; guardrail hook (ask on force-adding ignored env, backup or dump files); CI (Betterleaks secret scan and a forbidden-file check)
 
 ## Decision
 
@@ -15,7 +15,7 @@ These never appear in commits, pull requests, issues or comments:
 
 Test fixtures are allowed. Example env files hold placeholders that cannot work, never a usable password.
 
-**CI checks every push** with a secret scan and a forbidden-file check (CLA-0071). The gitleaks CLI runs directly, because gitleaks-action needs a licence on organization repositories. A secret scanner cannot recognise real data or screenshots, so the file check and review cover those.
+**CI checks every push** with a secret scan and a forbidden-file check (CLA-0071). Betterleaks, the successor of gitleaks, runs as a CLI from the runner image. A secret scanner cannot recognise real data or screenshots, so the file check and review cover those.
 
 ## Consequences
 
