@@ -38,10 +38,10 @@
   },
   "overrides": {
     "@ts-morph/common": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.12"
     },
     "archiver-utils": {
-      "glob": "14.0.4"
+      "glob": "14.0.6"
     },
     "openapi-typescript": {
       "typescript": "$typescript"
