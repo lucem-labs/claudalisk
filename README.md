@@ -32,6 +32,10 @@ Apps use shadcn/ui on Tailwind CSS v4. The [`@claudalisk` registry](registry/REA
 
 `/claudalisk:new-app` generates an app from [`templates/`](templates/README.md): the .NET modular monolith, the React frontend, CI, the environment scripts and the end-to-end harness. It needs .NET 10, Node 24, Docker and a signed-in `gh`.
 
+## Existing apps
+
+An existing app moves onto claudalisk over many pull requests. [`templates/ADOPTING.md`](templates/ADOPTING.md) gives the order, what each part of the plugin needs from the app and how to list the gaps until they close.
+
 ## Artifacts and versions
 
 | Artifact | Where it lives | How an app pins it |

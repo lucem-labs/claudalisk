@@ -19,10 +19,10 @@ A session starts without knowing which commit dev and uat run, which pull reques
   - `dev runs <ref>@<sha7>; uat runs <ref>@<sha7>`, from `GET /api/health` on `<hostPrefix>.dev.localhost` and `<hostPrefix>.uat.localhost`;
   - the current branch and its open pull request number, if any;
   - the open pull request whose head is the ref uat runs, and that it awaits the owner's review.
-- **The hook connects to 127.0.0.1 and sends the name in the `Host` header,** on the port the proxy registration records, 80 by default. An environment with no answer reads `dev is down` or `uat is down`, and a `503` still reports the ref and sha its body gives.
+- **The hook connects to 127.0.0.1 and sends the name in the `Host` header,** on the port the proxy registration records, 80 by default. An environment with no answer reads `dev does not answer at <host>`, a health answer with no deployed ref or sha says so, and a `503` still reports the ref and sha its body gives (CLA-0101).
 - **When uat gives no answer, the hook falls back to the latest GitHub `uat` deployment** (CLA-0030), and says that it is the last recorded deployment, not a live reading.
 - **Text from the health body and GitHub is reduced to the characters a ref or state uses, with a length limit,** because it goes into the session's context.
-- **One more line reports the shared runners** (CLA-0086): the state of the stack that serves the app's repository, the runners online and busy, and whether the repository is enrolled, with `unknown` for any part a call could not answer.
+- **One more line reports the shared runners** (CLA-0086): the state of the stack that serves the app's repository, the runners online and busy, and whether the repository is enrolled, with `unknown` for any part a call could not answer. With no registered stack for the repository, whether its jobs have a runner is unknown.
 - **It never blocks a session.** The probes run in parallel with short timeouts, inside the 5 second limit the hook is registered with. Any failure drops that one line, and an unreadable input or a broken config prints nothing and exits 0.
 
 ## Consequences

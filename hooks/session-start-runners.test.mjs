@@ -55,8 +55,8 @@ test('without a registry dependency or on a registry error there is no runners l
 });
 
 test('no stack serving the repository says so and points to the skill', async () => {
-  assert.deepEqual(await linesOf(deps({ runners: [] })), ['Runners: no runner stack serves acme/example-app on this machine; self-hosted CI jobs will queue (/claudalisk:runners).']);
-  assert.match((await linesOf(deps({ runners: [{ ...ORG_STACK, target: 'someone-else' }] })))[0], /no runner stack serves/);
+  assert.deepEqual(await linesOf(deps({ runners: [] })), ["Runners: no runner stack in this machine's registry serves acme/example-app, so whether its self-hosted CI jobs have a runner is unknown (/claudalisk:runners)."]);
+  assert.match((await linesOf(deps({ runners: [{ ...ORG_STACK, target: 'someone-else' }] })))[0], /no runner stack in this machine's registry serves/);
 });
 
 test('a healthy org stack reports state, supervisor, online runners by prefix and the group', async () => {
