@@ -91,6 +91,7 @@ An app's `AGENTS.md` wins where it differs. It lists each deliberate deviation b
 | [CLA-0097](0097-plugin-enabled-per-app.md) | The plugin is off at user scope, and each app turns it on in its project settings | accepted | workflow |
 | [CLA-0098](0098-artifacts-follow-semantic-versioning.md) | Every claudalisk artifact follows Semantic Versioning | accepted | workflow |
 | [CLA-0099](0099-apps-carry-a-version.md) | Every app carries a semantic version, and deploys and backups record it | accepted | workflow |
+| [CLA-0100](0100-no-learned-facts-across-sessions.md) | No learned facts across sessions, because sessions rarely rediscover the same facts | accepted | workflow |
 
 ## Format
 
