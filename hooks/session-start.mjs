@@ -85,7 +85,7 @@ export async function runnersLine(config, deps, cwd) {
   const stacks = registry.runners ?? [];
   const owner = repo.split('/')[0].toLowerCase();
   const stack = stacks.find((s) => s.scope === 'organization' && String(s.target).toLowerCase() === owner) ?? stacks.find((s) => s.scope === 'repository' && String(s.target).toLowerCase() === repo.toLowerCase());
-  if (!stack) return `Runners: no runner stack serves ${repo} on this machine; self-hosted CI jobs will queue (/claudalisk:runners).`;
+  if (!stack) return `Runners: no runner stack in this machine's registry serves ${repo}, so whether its self-hosted CI jobs have a runner is unknown (/claudalisk:runners).`;
   const { gh, docker } = deps;
   const group = `orgs/${stack.target}/actions/runner-groups/${stack.groupId}`;
   const org = stack.scope === 'organization';
@@ -124,12 +124,14 @@ export function runnerPrefix(stack, read = readFileSync) {
   }
 }
 
-function environment(name, health) {
-  if (!health) return { line: `${name} is down`, ref: null };
-  const ref = clean(health.ref) || 'unknown';
+function environment(name, host, health) {
+  if (!health) return { line: `${name} does not answer at ${host}`, ref: null };
+  const ref = clean(health.ref);
+  const sha = clean(health.sha);
   const state = clean(health.status);
   const unhealthy = health.httpStatus !== 200 ? ` (${health.httpStatus}${state ? `: ${state}` : ''})` : '';
-  return { line: `${name} runs ${ref}@${short(health.sha)}${unhealthy}`, ref: ref === 'unknown' ? null : ref };
+  if (!ref && !sha) return { line: `${name} answers at ${host}${unhealthy}, but its health gives no deployedRef or deployedSha`, ref: null };
+  return { line: `${name} runs ${ref || 'unknown'}@${short(health.sha)}${unhealthy}`, ref: ref || null };
 }
 
 export async function build(input, deps = {}) {
@@ -140,15 +142,17 @@ export async function build(input, deps = {}) {
   const repo = ['-R', config.repo];
 
   const runnersTask = runnersLine(config, deps, cwd).catch(() => null);
+  const devHost = `${config.hostPrefix}.dev.localhost`;
+  const uatHost = `${config.hostPrefix}.uat.localhost`;
   const [dev, uat, branchText] = await Promise.all([
-    probe(`${config.hostPrefix}.dev.localhost`),
-    probe(`${config.hostPrefix}.uat.localhost`),
+    probe(devHost),
+    probe(uatHost),
     git(['rev-parse', '--abbrev-ref', 'HEAD'], cwd),
   ]);
   const branch = (branchText ?? '').trim();
 
-  const devEnv = environment('dev', dev);
-  const uatEnv = environment('uat', uat);
+  const devEnv = environment('dev', devHost, dev);
+  const uatEnv = environment('uat', uatHost, uat);
   const lines = [
     'Before starting an issue, read the claudalisk:workflow skill (one session per issue, subagents, CI in one call).',
     "This app's AGENTS.md holds its facts and deviations, and wins over the plugin's decisions (CLA-0028).",
@@ -183,7 +187,7 @@ export async function build(input, deps = {}) {
   await Promise.all(tasks);
   const runners = await runnersTask;
 
-  const health = [devEnv.line, fallback ? `uat is down; its last recorded deployment (not a live reading) is ${fallback}` : uatEnv.line];
+  const health = [devEnv.line, fallback ? `${uatEnv.line}; its last recorded deployment (not a live reading) is ${fallback}` : uatEnv.line];
   lines.push(`${health.join('; ')}.`);
   if (branch === 'HEAD') lines.push('The checkout is on a detached HEAD.');
   else if (branch) lines.push(`Current branch: ${branch}${branchPr ? `, open pull request #${branchPr}` : ''}.`);

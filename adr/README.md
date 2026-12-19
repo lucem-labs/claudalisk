@@ -92,6 +92,7 @@ An app's `AGENTS.md` wins where it differs. It lists each deliberate deviation b
 | [CLA-0098](0098-artifacts-follow-semantic-versioning.md) | Every claudalisk artifact follows Semantic Versioning | accepted | workflow |
 | [CLA-0099](0099-apps-carry-a-version.md) | Every app carries a semantic version, and deploys and backups record it | accepted | workflow |
 | [CLA-0100](0100-no-learned-facts-across-sessions.md) | No learned facts across sessions, because sessions rarely rediscover the same facts | accepted | workflow |
+| [CLA-0101](0101-existing-apps-adopt-in-stages.md) | An existing app adopts claudalisk in stages by a guide, and the plugin says nothing false about the parts it lacks | accepted | workflow |
 
 ## Format
 

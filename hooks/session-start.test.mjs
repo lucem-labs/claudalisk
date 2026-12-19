@@ -71,9 +71,21 @@ test('omits the pull request lines when there are none', async () => {
   assert.doesNotMatch(text, /pull request/);
 });
 
-test('an environment with no answer reads down', async () => {
+test('an environment with no answer names the host it tried', async () => {
   const text = await build({ cwd: scratch }, deps({ health: { 'example-app.uat.localhost': up('issue-4-other', SHA_B) } }));
-  assert.match(text, /dev is down; uat runs issue-4-other@bbbbbbb/);
+  assert.match(text, /dev does not answer at example-app\.dev\.localhost; uat runs issue-4-other@bbbbbbb/);
+});
+
+test('a health answer without a deployed ref or sha says so instead of unknown@unknown', async () => {
+  const health = { ...both, 'example-app.dev.localhost': { httpStatus: 200, status: 'healthy' } };
+  const text = await build({ cwd: scratch }, deps({ health }));
+  assert.match(text, /dev answers at example-app\.dev\.localhost, but its health gives no deployedRef or deployedSha; uat runs/);
+  assert.doesNotMatch(text, /unknown@unknown/);
+});
+
+test('a ref without a sha still names the ref', async () => {
+  const health = { ...both, 'example-app.dev.localhost': { httpStatus: 200, status: 'healthy', ref: 'main' } };
+  assert.match(await build({ cwd: scratch }, deps({ health })), /dev runs main@unknown;/);
 });
 
 test('a 503 reports the state its body gives', async () => {
@@ -92,7 +104,7 @@ test('uat down falls back to the latest recorded deployment and says it is not l
     ],
   });
   const text = await build({ cwd: scratch }, d);
-  assert.match(text, /dev runs main@aaaaaaa; uat is down; its last recorded deployment \(not a live reading\) is issue-4-other@bbbbbbb\./);
+  assert.match(text, /dev runs main@aaaaaaa; uat does not answer at example-app\.uat\.localhost; its last recorded deployment \(not a live reading\) is issue-4-other@bbbbbbb\./);
   assert.match(text, /uat last showed pull request #9\./);
   assert.doesNotMatch(text, /awaits the owner's review/);
   assert.ok(d.calls.some((c) => c[0] === 'api' && c[1].includes('environment=uat')));
@@ -131,15 +143,15 @@ test('the block states that the app AGENTS.md wins', async () => {
   assert.match(await build({ cwd: scratch }, deps({ health: both })), /AGENTS\.md .*wins.*CLA-0028/);
 });
 
-test('uat down with no deployment says only that uat is down', async () => {
+test('uat with no answer and no deployment says only that it does not answer', async () => {
   const text = await build({ cwd: scratch }, deps({ health: { 'example-app.dev.localhost': up('main', SHA_A) } }));
-  assert.match(text, /uat is down\./);
+  assert.match(text, /uat does not answer at example-app\.uat\.localhost\./);
   assert.doesNotMatch(text, /last recorded/);
 });
 
 test('failing gh drops the lines that need it and keeps the health line', async () => {
   const text = await build({ cwd: scratch }, deps({ health: { 'example-app.dev.localhost': up('main', SHA_A) }, ghFails: true }));
-  assert.match(text, /dev runs main@aaaaaaa; uat is down\./);
+  assert.match(text, /dev runs main@aaaaaaa; uat does not answer at example-app\.uat\.localhost\./);
   assert.match(text, /Current branch: issue-5-thing\./);
   assert.doesNotMatch(text, /pull request|recorded/);
 });
