@@ -1,13 +1,13 @@
 ---
 name: review
-description: Runs claudalisk's review of a branch or pull request before it opens (CLA-0023). A script plans the review from the diff, Opus reviewer agents check ADR conformance and uat data safety, the built-in /code-review checks correctness and security, and Opus, Sonnet and Haiku form a quorum only on high-risk uat data changes. Use when CI is green and dev is verified, before opening a pull request, and again after fixing findings.
+description: Runs claudalisk's review of a pull request before its uat deploy (CLA-0023). A script plans the review from the diff, Opus reviewer agents check ADR conformance and uat data safety, the built-in /code-review checks correctness and security, and Opus, Sonnet and Haiku form a quorum only on high-risk uat data changes. Use when CI is green on the pull request's head and dev is verified, before the uat deploy, and again after fixing findings.
 argument-hint: "[<PR number> | <base ref>] [--since <reviewed head>] [--comment]"
 user-invocable: true
 ---
 
 # Review
 
-This is the review that CLA-0023 requires before a pull request opens, with the models of CLA-0079. Run it in the main thread: it starts the reviewer agents and `/code-review`, and subagents cannot start agents of their own. Never approve, request changes or merge (CLA-0024).
+This is the review that CLA-0023 requires before a pull request goes to uat, with the models of CLA-0079. Run it in the main thread: it starts the reviewer agents and `/code-review`, and subagents cannot start agents of their own. Never approve, request changes or merge (CLA-0024).
 
 ## 1. Before you start
 

@@ -39,7 +39,7 @@ dotnet ef migrations add <Name> --project <Module>.Persistence --startup-project
 - A big `DELETE` or `UPDATE` can hold locks and hit the command timeout. Batch it, or raise the migration command timeout for that deploy. A fix that takes longer than a deploy should is a `needs-design-review` issue (CLA-0022), never a startup task.
 - `Down()` undoes the schema change but cannot bring deleted rows back. When the data matters, copy the affected rows to a backup table first. Otherwise the pre-deploy backup is the way back (CLA-0031).
 - The fix is a no-op on an empty database, apart from queueing a read-model rebuild, so the fresh-database test still passes.
-- Refresh dev from uat (CLA-0032), deploy dev, which runs the migration, and check the result before you open the pull request.
+- Refresh dev from uat (CLA-0032), deploy dev, which runs the migration, and check the result before the uat deploy.
 - A read model fed by another module is seeded by a rebuild job that the migration queues through the jobs library's migration helper, by a fixed job name and a dedupe key (CLA-0012, CLA-0068). `Down()` removes the job by that key while it is still queued.
 
 ## 3. Test it

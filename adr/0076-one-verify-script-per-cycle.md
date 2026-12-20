@@ -30,7 +30,7 @@ Every model request sends the whole conversation again (CLA-0073).
   - **The main thread** runs `verify.mjs` in the background with a timeout longer than the run, such as `--timeout 60`. It does other work or ends its turn until the host wakes it.
   - **The implementer** (CLA-0074) runs it in the foreground with `--timeout 4`. A subagent's prompt cache lasts five minutes, so a longer wait makes the next request write the whole context to the cache again, at 1.25 times the input price instead of a tenth.
   - **Outside a claudalisk app,** the call is `gh run watch <id> --exit-status` or `gh pr checks <pr> --watch --fail-fast` in the background. Read only the exit code, then `gh run view <id> --log-failed` once after a failure.
-  - **Once the pull request is open,** a host monitor that wakes the session on a failure, such as the Claude desktop app's, is enough. Before the pull request exists (CLA-0023), the script is the only way.
+  - **A host monitor** that wakes the session on a failure of the open pull request, such as the Claude desktop app's, is enough too. The pull request opens at the first push (CLA-0023), so only that first cycle has none.
 - **No `ci-watcher` agent.** A subagent would add its own prompt and brief to the wait and return a report no shorter than the script's.
 - An app without the scripts copies `${CLAUDE_PLUGIN_ROOT}/templates/app/scripts/`, installs `@claudalisk/scripts` (CLA-0084) and wires its CI jobs as `templates/README.md` shows. An app that cannot use CI for this lists the deviation in `AGENTS.md` (CLA-0028).
 
@@ -39,5 +39,5 @@ Every model request sends the whole conversation again (CLA-0073).
 - A verify cycle costs one request when it starts and one when it ends, with a few KB of output, however long CI runs.
 - The agent's verdict and the pull request's checks are the same checks.
 - A cycle takes as long as a CI run, and every cycle uses the shared runners (CLA-0033). Layer flags and `--fail-fast` shorten a cycle.
-- Every cycle is a pushed commit, so the main thread reviews the branch diff before it opens the pull request.
+- Every cycle is a pushed commit on the open pull request, so the main thread reviews the pull request's diff before the uat deploy.
 - Inside an app, the `PreToolUse` hook `hooks/ci-poll-guard.mjs` asks before a foreground `gh run view` or `gh pr checks` without `--watch`, and points to `verify.mjs`. It allows background calls and fails open.

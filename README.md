@@ -14,7 +14,7 @@ Vibe-coding is fast but drifts. Claudalisk keeps the speed and adds the craft: y
 
 - **Opinionated.** One stack, one architecture and one way of working, so neither you nor Claude has to decide the structural things again.
 - **Guided.** Skills and subagents for the recurring moves: `/claudalisk:new-app` generates a complete app, and others add a module or a migration.
-- **Reviewed.** `/claudalisk:review` reviews a branch before its pull request opens. A script plans the review from the diff, Opus reviewer agents check it against the ADRs and for uat data safety, the built-in `/code-review` checks correctness and security, and three models form a quorum only where a change can lose uat data.
+- **Reviewed.** `/claudalisk:review` reviews a pull request before it goes to uat. The pull request opens at the first push, never as a draft. A script plans the review from the diff, Opus reviewer agents check it against the ADRs and for uat data safety, the built-in `/code-review` checks correctness and security, and three models form a quorum only where a change can lose uat data.
 - **Lifecycle.** `/claudalisk:work-issue` takes an issue from its worktree through implementation, review and the uat review deploy to the owner's merge. A status script reads the step an issue is at, and a workflow runs the implement and review stretch.
 - **Environments.** Each app runs in two local environments behind one shared proxy: dev for the agent, and uat for the owner's real data. A deploy to uat is guarded and backed up first, and CI runs on shared self-hosted runners.
 - **Guardrailed.** Hooks and tests check the rules, so they don't depend on a prompt being followed.

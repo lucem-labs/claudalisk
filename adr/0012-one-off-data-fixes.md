@@ -23,7 +23,7 @@ The Host migrates the modules in a fixed order. A database restored from an old 
   - It is queued work, not a startup write (CLA-0009), so it needs no owner trigger.
 - **A backfill whose precondition is missing fails.** A precondition is something an earlier migration of the same module created, such as a table, a column or a seeded row. It is never a row count, because an empty table on a fresh database looks like an emptied one. The SQL raises an error, and never skips silently.
 - **A failed migration stops the deploy.** Its transaction rolls back, and the Host stops the run. Modules migrated earlier in the run stay migrated, and the old app keeps running. Rolling uat back means restoring the pre-deploy backup, which only the owner does (CLA-0031).
-- **Every fix is safe on an empty database,** so the fresh-database test still passes (CLA-0011), and is tried on dev with uat data before its pull request opens (CLA-0032).
+- **Every fix is safe on an empty database,** so the fresh-database test still passes (CLA-0011), and is tried on dev with uat data before its uat deploy (CLA-0032).
 - **Not migrations:** changes that need C# logic or calls to other services. They become an explicit, owner-triggered action (CLA-0013) with their own design issue. A read-model rebuild is the one exception.
 - The add-migration skill holds the recipe: step order, preconditions, transactions, large tables and backup tables.
 

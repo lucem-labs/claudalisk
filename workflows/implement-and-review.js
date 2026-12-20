@@ -1,7 +1,7 @@
 export const meta = {
   name: 'implement-and-review',
   description: 'Runs the unattended middle of a claudalisk issue: the implementer builds and verifies the change, the review plan is made, and the reviewer agents run in parallel.',
-  whenToUse: 'From the claudalisk work-issue skill, after the main thread has planned the issue and written the brief for the implementer. Not for design questions, /code-review, opening the pull request or the uat deploy; those stay on the main thread.',
+  whenToUse: 'From the claudalisk work-issue skill, after the main thread has planned the issue and written the brief for the implementer. Not for design questions, /code-review or the uat deploy; those stay on the main thread. The implementer opens the pull request after its first push.',
   phases: [{ title: 'Implement' }, { title: 'Plan review' }, { title: 'Review' }],
 }
 
@@ -69,6 +69,7 @@ const implement = await agent(
     `Implement claudalisk issue #${input.issue}.`,
     `Work only in the worktree ${input.worktree}.`,
     `The main thread wrote the brief at ${input.brief}. Read it first and follow it.`,
+    'After your first push, open the pull request if the branch has none, ready and never a draft, as your instructions say.',
     'Stop on any design question and return it in questions. Verify the change on dev as the brief says, and set devVerified to true only when you did. Return status green only when the build and every test are green on the pushed head.',
   ].join('\n'),
   { label: `Implement #${input.issue}`, phase: 'Implement', agentType: 'claudalisk:implementer', schema: implementSchema },

@@ -29,15 +29,15 @@ Create the issue's worktree and branch off an up-to-date `origin/main` with the 
 
 ## 3. Plan, implement and discover
 
-The main thread plans and writes the brief for the implementer (CLA-0074).
+The main thread plans and writes the brief for the implementer (CLA-0074). The implementer opens the pull request, ready and never a draft, right after its first push (CLA-0023).
 
 ## 4. Verify
 
-The implementer verifies with `scripts/verify.mjs`, and the change is checked on dev, which the implementer reports as `devVerified` (CLA-0076, CLA-0029). The workflow stops at the implement stage unless both are true.
+The implementer verifies with `scripts/verify.mjs` on the open pull request and fixes failures there, and the change is checked on dev, which the implementer reports as `devVerified` (CLA-0076, CLA-0029). The workflow stops at the implement stage unless CI is green and dev is verified. A pushed branch with no pull request gets one now, ready.
 
 ## 5. Review
 
-Review with `/claudalisk:review` and fix or answer its findings (CLA-0023).
+Review the pull request with `/claudalisk:review` and fix or answer its findings (CLA-0023).
 
 When the Workflow tool is available, steps 3 to 5 run as one saved workflow. Write the brief first, then call the Workflow tool with the saved workflow `claudalisk:implement-and-review` and these args:
 
@@ -50,9 +50,9 @@ When the Workflow tool is available, steps 3 to 5 run as one saved workflow. Wri
 
 Without the Workflow tool, do the same with the Agent tool: the implementer with the brief, then the review skill's own steps. Never start a long run from a brief on a general-purpose agent, which has no turn cap or compaction window. When the implementer stops at its turn cap, resume it at most once, then start a fresh one from a short handoff and what is left of the brief (CLA-0074).
 
-## 6. Open the pull request and deploy uat
+## 6. Deploy uat
 
-Open the pull request when the conditions of CLA-0023 hold, then review-deploy uat with the command step 0 prints (CLA-0030). Then tell the owner what to check on uat. The `review-handover` output style shapes that message; it is optional.
+When CI is green on the head, dev is verified and the review is done (CLA-0023), review-deploy uat with the command step 0 prints (CLA-0030). Then tell the owner what to check on uat. The `review-handover` output style shapes that message; it is optional.
 
 ## 7. Hand over
 

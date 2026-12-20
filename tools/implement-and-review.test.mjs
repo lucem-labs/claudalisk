@@ -89,6 +89,7 @@ test('the implementer gets the issue, the worktree and the brief', async () => {
   assert.equal(first.options.agentType, 'claudalisk:implementer');
   for (const part of ['#16', 'C:/git/app-16', 'C:/tmp/brief.md']) assert.ok(first.prompt.includes(part), part);
   assert.match(first.prompt, /Verify the change on dev as the brief says, and set devVerified to true only when you did\./);
+  assert.match(first.prompt, /After your first push, open the pull request if the branch has none, ready and never a draft/);
   assert.deepEqual(f.phases, ['Implement', 'Plan review', 'Review']);
 });
 
