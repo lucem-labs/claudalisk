@@ -206,7 +206,7 @@ test('each security step runs its command, and the scanners only when the runner
   const always = '${{ !cancelled() }}';
   const installed = "${{ !cancelled() && steps.tools.outcome == 'success' }}";
   const install = steps.find((step) => step.id === 'tools');
-  assert.equal(install.run, 'node scripts/check-scanners.mjs --tool betterleaks,osv-scanner,trivy,zizmor,uv');
+  assert.equal(install.run, 'node scripts/check-scanners.mjs --tool betterleaks,osv-scanner,semgrep,trivy,zizmor');
   const expected = [
     ['Betterleaks', 'betterleaks git --redact --exit-code 1 --config .betterleaks.toml .', installed],
     ['OSV-Scanner', 'osv-scanner scan --config osv-scanner.toml --lockfile package-lock.json --lockfile frontend/package-lock.json', installed],
@@ -222,10 +222,10 @@ test('each security step runs its command, and the scanners only when the runner
     assert.equal(matching.length, 1, name);
     assert.equal(matching[0].if, condition, name);
   }
-  const semgrep = steps.filter((step) => step.run?.includes(' semgrep scan '));
+  const semgrep = steps.filter((step) => step.run?.includes('semgrep scan '));
   assert.equal(semgrep.length, 1);
   assert.equal(semgrep[0].if, installed);
-  assert.match(semgrep[0].run, /^uv tool run --python 3\.13 --from "semgrep==\$SEMGREP_VERSION" semgrep scan .*--error/);
+  assert.match(semgrep[0].run, /^semgrep scan .*--metrics=off .*--error/);
   const nuget = steps.filter((step) => step.uses?.startsWith('lucem-labs/nuget-audit-action@'));
   assert.equal(nuget.length, 1);
   assert.equal(nuget[0].if, always);
