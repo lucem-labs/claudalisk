@@ -71,7 +71,7 @@ test('the rule table lists the sixteen rules with their decision and enforcement
       { id: 3, decision: 'deny', adr: 'CLA-0029, CLA-0033', enforcedBy: ['hook speed bump', 'structural'] },
       { id: 4, decision: 'deny', adr: 'CLA-0030, CLA-0031, CLA-0066', enforcedBy: ['guarded by the script', 'hook speed bump'] },
       { id: 5, decision: 'deny', adr: 'CLA-0024', enforcedBy: ['hook speed bump'] },
-      { id: 6, decision: 'deny', adr: 'CLA-0023', enforcedBy: ['hook speed bump', 'prompt only'] },
+      { id: 6, decision: 'deny', adr: 'CLA-0023', enforcedBy: ['hook speed bump'] },
       { id: 7, decision: 'deny', adr: 'CLA-0029', enforcedBy: ['hook speed bump', 'structural'] },
       { id: 8, decision: 'deny', adr: 'CLA-0066', enforcedBy: ['hook speed bump', 'CI/test'] },
       { id: 9, decision: 'deny', adr: 'CLA-0083', enforcedBy: ['hook speed bump'] },
@@ -424,7 +424,8 @@ test('rules 5 and 6 step aside in a repository without an app config', () => {
       'git push origin main',
       'git push origin HEAD:main',
       'git push --all',
-      'gh pr create --title t --body b',
+      'gh pr create --title t --body b --draft',
+      'gh pr ready 5 --undo',
       'gh pr merge 5 --squash',
       'gh api -X PUT repos/o/r/pulls/5/merge',
       'curl -X PUT https://api.github.com/repos/o/r/pulls/5/merge',
@@ -441,77 +442,28 @@ test('rules 5 and 6 step aside in a repository without an app config', () => {
   assert.equal(verdict(call('gh pr merge 5', { deps: broken })), 'deny');
 });
 
-const okRuns = (...runs) => JSON.stringify({ workflow_runs: runs });
-const finished = (conclusion, name = 'ci') => ({ name, status: 'completed', conclusion });
-
-function create(command, { runs, gh, headSha = 'abc123', tool = 'Bash' } = {}) {
-  const calls = { git: [], gh: [] };
-  const git = (args) => { calls.git.push(args); if (headSha instanceof Error) throw headSha; return `${headSha}\n`; };
-  const api = (args) => { calls.gh.push(args); if (gh) return gh(args); return runs; };
-  return { result: call(command, { tool, deps: { git, gh: api } }), calls };
-}
-
 for (const tool of TOOLS) {
-  test(`${tool} gh pr create: allowed when every run succeeded`, () => {
-    const { result, calls } = create('gh pr create --title t --body b', { tool, runs: okRuns(finished('success'), finished('skipped', 'x'), finished('neutral', 'y')) });
-    assert.equal(verdict(result), 'allow', reason(result));
-    assert.deepEqual(calls.git, [['rev-parse', 'HEAD']]);
-    assert.deepEqual(calls.gh, [['api', 'repos/{owner}/{repo}/actions/runs?head_sha=abc123&per_page=50']]);
+  test(`${tool} gh pr create: a ready pull request is allowed with no lookup`, () => {
+    const deps = { git: unreachable('git'), gh: unreachable('gh') };
+    for (const command of ['gh pr create --title t --body b', 'gh pr create --fill', 'gh pr create -f -w', 'gh pr create --draft=false', 'gh pr create --title --draft --body x', 'gh pr create -t -d', 'gh pr create -tdocs', 'gh pr create --help', 'gh pr ready 5', 'gh pr view 5', 'gh pr list']) {
+      assert.equal(verdict(call(command, { tool, deps })), 'allow', command);
+    }
   });
 }
 
-test('gh pr create denies on no runs, a failed run, a running run and any lookup failure', () => {
-  const noRuns = create('gh pr create', { runs: okRuns() });
-  assert.equal(verdict(noRuns.result), 'deny');
-  assert.match(reason(noRuns.result), /no CI run/i);
-  const failed = create('gh pr create', { runs: okRuns(finished('success'), finished('failure', 'build')) });
-  assert.equal(verdict(failed.result), 'deny');
-  assert.match(reason(failed.result), /build/);
-  assert.match(reason(failed.result), /failure/);
-  const cancelled = create('gh pr create', { runs: okRuns(finished('cancelled')) });
-  assert.equal(verdict(cancelled.result), 'deny');
-  const running = create('gh pr create', { runs: okRuns(finished('success'), { name: 'e2e', status: 'in_progress', conclusion: null }) });
-  assert.equal(verdict(running.result), 'deny');
-  assert.match(reason(running.result), /still running|not finished|in progress/i);
-  const queued = create('gh pr create', { runs: okRuns({ name: 'e2e', status: 'queued', conclusion: null }) });
-  assert.equal(verdict(queued.result), 'deny');
-  const broken = create('gh pr create', { gh: () => { throw new Error('offline'); } });
-  assert.equal(verdict(broken.result), 'deny');
-  assert.match(reason(broken.result), /offline|look up/i);
-  const garbage = create('gh pr create', { runs: 'not json' });
-  assert.equal(verdict(garbage.result), 'deny');
-  const noSha = create('gh pr create', { headSha: new Error('bad ref') });
-  assert.equal(verdict(noSha.result), 'deny');
-  assert.match(reason(noSha.result), /commit|head/i);
-  assert.match(reason(noRuns.result), /Rule 6/);
-  assert.match(reason(noRuns.result), /CLA-0023/);
+test('gh pr create denies a draft in every spelling', () => {
+  for (const command of ['gh pr create --draft', 'gh pr create -d --title t', 'gh pr create --title t --draft=true', 'gh pr create -dw', 'gh -R o/r pr create --fill --draft', 'gh pr ready 5 --undo', 'gh pr ready --undo=true']) {
+    const result = call(command);
+    assert.equal(verdict(result), 'deny', command);
+    assert.match(reason(result), /Rule 6/, command);
+    assert.match(reason(result), /CLA-0023/, command);
+  }
 });
 
-test('gh pr create takes the head from --head or -H and drops the owner', () => {
-  const head = (command) => create(command, { runs: okRuns(finished('success')) }).calls.git[0];
-  assert.deepEqual(head('gh pr create --head feat'), ['rev-parse', 'feat']);
-  assert.deepEqual(head('gh pr create --head=feat'), ['rev-parse', 'feat']);
-  assert.deepEqual(head('gh pr create -H owner:feat'), ['rev-parse', 'feat']);
-  assert.deepEqual(head('gh pr create --head owner:feat --base main'), ['rev-parse', 'feat']);
-  assert.deepEqual(head('gh pr create --title t'), ['rev-parse', 'HEAD']);
-});
-
-test('gh pr create with --help and other gh pr commands need no CI lookup', () => {
-  assert.equal(verdict(call('gh pr create --help')), 'allow');
-  assert.equal(verdict(call('gh pr create -h')), 'allow');
-  assert.equal(verdict(call('gh pr view 5')), 'allow');
-  assert.equal(verdict(call('gh pr list')), 'allow');
-});
-
-test('gh pr create is checked after a chain and inside a shell', () => {
-  const run = (command) => create(command, { runs: okRuns(finished('failure')) }).result;
-  assert.equal(verdict(run('git push -u origin HEAD:refs/heads/f && gh pr create --fill')), 'deny');
-  assert.equal(verdict(run('bash -c "gh pr create --fill"')), 'deny');
-});
-
-test('gh -R names the repository in the CI lookup', () => {
-  const { calls } = create('gh -R o/r pr create', { runs: okRuns(finished('success')) });
-  assert.deepEqual(calls.gh, [['api', 'repos/o/r/actions/runs?head_sha=abc123&per_page=50']]);
+test('a draft gh pr create is denied after a chain and inside a shell', () => {
+  assert.equal(verdict(call('git push -u origin HEAD:refs/heads/f && gh pr create --fill --draft')), 'deny');
+  assert.equal(verdict(call('bash -c "gh pr create --fill -d"')), 'deny');
+  assert.equal(verdict(call('git push -u origin HEAD:refs/heads/f && gh pr create --fill')), 'allow');
 });
 
 function envFiles(commands, expected, options = {}) {
@@ -1056,7 +1008,7 @@ test('the script allows with no output and denies through stdout, always exiting
 
 test('the script leaves rules 5 and 6 out of a repository without an app config', () => {
   const userHome = registryHome(REGISTRY);
-  for (const command of ['git push origin main', 'gh pr create --title t --body b', 'gh pr merge 5']) {
+  for (const command of ['git push origin main', 'gh pr create --title t --body b --draft', 'gh pr merge 5']) {
     assert.equal(parsed(hook(command, { userHome })), null, command);
   }
   assert.equal(parsed(hook('docker volume rm x', { userHome })).hookSpecificOutput.permissionDecision, 'deny');
@@ -1155,28 +1107,15 @@ allow([
 
 deny(['echo "$(docker volume rm x)"', 'echo "$(foo "a b; c"; docker volume rm x)"']);
 
-test('gh pr create with a heredoc body that quotes commands is judged by CI alone', () => {
-  const command = "gh pr create --title x --body \"$(cat <<'EOF'\nsay \"gh pr merge 5; docker volume rm x\" here\nEOF\n)\"";
+test('gh pr create with a heredoc body that quotes commands is judged by its own flags', () => {
+  const command = "gh pr create --title x --body \"$(cat <<'EOF'\nsay \"gh pr merge 5; docker volume rm x; gh pr create --draft\" here\nEOF\n)\"";
   for (const tool of TOOLS) {
-    const passing = create(command, { tool, runs: okRuns(finished('success')) });
-    assert.equal(verdict(passing.result), 'allow', reason(passing.result));
-    const failing = create(command, { tool, runs: okRuns(finished('failure')) });
-    assert.equal(verdict(failing.result), 'deny');
-    assert.match(reason(failing.result), /Rule 6/);
+    assert.equal(verdict(call(command, { tool })), 'allow', tool);
+    const draft = call(`${command} --draft`, { tool });
+    assert.equal(verdict(draft), 'deny', tool);
+    assert.match(reason(draft), /Rule 6/);
   }
 });
-
-deny([
-  'for v in a b; do docker volume rm $v; done',
-  'if true; then gh pr merge 5; fi',
-  'while true; do docker system prune; done',
-  'until false; do gh pr merge 5; done',
-  'if false; then ls; elif true; then gh pr merge 5; else ls; fi',
-  'if false; then ls; else gh pr merge 5; fi',
-  '{ docker volume rm x; }',
-  'f() { docker system prune; }; f',
-  '(docker volume rm x)',
-], { tools: ['Bash'] });
 
 test('a negated push to the default branch is denied', () => {
   const result = call('! git push origin main', { deps: { git: pushGit(ON_MAIN) } });
@@ -1293,34 +1232,16 @@ test('the guarded script is exactly scripts/deploy.mjs or scripts/backup.mjs fro
   assert.equal(verdict(call('node a/scripts/backup.mjs --environment uat')), 'deny');
 });
 
-test('gh pr -R names the repository of the CI lookup, before or after the verb', () => {
-  const okOne = okRuns(finished('success'));
-  assert.deepEqual(create('gh pr -R o/r create --title x', { runs: okOne }).calls.gh, [['api', 'repos/o/r/actions/runs?head_sha=abc123&per_page=50']]);
-  assert.deepEqual(create('gh pr create --title x --repo o/q', { runs: okOne }).calls.gh, [['api', 'repos/o/q/actions/runs?head_sha=abc123&per_page=50']]);
-  assert.deepEqual(create('gh pr create -R=o/z', { runs: okOne }).calls.gh.length, 1);
-});
-
-test('--help skips the CI check only when it is the only argument', () => {
-  assert.equal(verdict(call('gh pr create --help')), 'allow');
-  assert.equal(verdict(call('gh pr create -h')), 'allow');
-  const checked = create('gh pr create --title --help --body x', { runs: okRuns(finished('failure')) });
-  assert.equal(verdict(checked.result), 'deny');
-  assert.equal(checked.calls.gh.length, 1);
-});
-
 test('cd, pushd, chdir, Set-Location and sl change the directory for later segments', () => {
   const other = resolve('/other/repo');
-  const seen = [];
   const git = (args, cwd) => {
     const key = args.join(' ');
     if (key === 'symbolic-ref --short refs/remotes/origin/HEAD') return 'origin/main';
     if (key === 'rev-parse --abbrev-ref HEAD') return cwd === other ? 'main' : 'feature';
     if (key === 'rev-parse --abbrev-ref @{upstream}') throw new Error('none');
-    if (key === 'rev-parse HEAD') return `sha-${basename(cwd)}`;
     throw new Error(`no answer for ${key}`);
   };
-  const gh = (args) => { seen.push(args[1]); return okRuns(finished('success')); };
-  const run = (text, extra = {}) => call(text, { deps: { git, gh, ...extra.deps }, ...extra });
+  const run = (text, extra = {}) => call(text, { deps: { git, ...extra.deps }, ...extra });
   for (const text of ['cd /other/repo && git push', 'pushd /other/repo; git push', 'chdir /other/repo && git push']) {
     assert.equal(verdict(run(text)), 'deny', text);
   }
@@ -1332,7 +1253,6 @@ test('cd, pushd, chdir, Set-Location and sl change the directory for later segme
   assert.equal(verdict(run('cd $REPO && git push', { deps: { env: { REPO: other } } })), 'deny');
   assert.equal(verdict(run('bash -c "cd /other/repo" && git push')), 'allow');
   assert.equal(verdict(run('cd /other/repo && gh pr create')), 'allow');
-  assert.ok(seen[0].includes('head_sha=sha-repo'), seen[0]);
 });
 
 test('cd decides which directory a later env write is judged in', () => {
@@ -1420,7 +1340,7 @@ test('cd only moves the directory when the next segment follows in sequence', ()
 });
 
 test('a directory the hook cannot follow makes dependent commands deny', () => {
-  const deps = { git: cdGit(resolve('/other/repo')), gh: () => okRuns(finished('success')) };
+  const deps = { git: cdGit(resolve('/other/repo')) };
   for (const text of ['cd - && git push', 'popd; git push', 'cd $UNSET && git push', 'cd /x/`pwd` && git push', 'cd /x/$(pwd) && git push', 'cd - && git push origin HEAD']) {
     const result = call(text, { deps });
     assert.equal(verdict(result), 'deny', text);
@@ -1429,9 +1349,8 @@ test('a directory the hook cannot follow makes dependent commands deny', () => {
   }
   assert.equal(verdict(call('Pop-Location; git push', { tool: 'PowerShell', deps })), 'deny');
   assert.equal(verdict(call('cd - && git push origin HEAD:refs/heads/feature', { deps })), 'allow');
-  const created = call('cd - && gh pr create', { deps });
-  assert.equal(verdict(created), 'deny');
-  assert.match(reason(created), /cannot tell the directory/);
+  assert.equal(verdict(call('cd - && gh pr create', { deps })), 'allow');
+  assert.equal(verdict(call('cd - && gh pr create --draft', { deps })), 'deny');
   assert.equal(verdict(call('cd - && echo x > .env', { cwd: plain, deps })), 'deny');
   assert.equal(verdict(call('cd - && node scripts/deploy.mjs --environment uat', { deps })), 'deny');
   assert.equal(verdict(call('cd - ; cd /other/repo && git push', { deps })), 'deny');

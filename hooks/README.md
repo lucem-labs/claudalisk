@@ -22,7 +22,7 @@ The plugin's hooks, registered in `hooks.json`. Each has tests beside it, and CI
 - A registry carries no uat database name, so databases are matched by the project name with `_` for `-`.
 - **It follows `cd`.**
   - `cd`, `pushd`, `Set-Location` and the like change the directory that later commands in a sequence are judged in. A Git Bash path such as `/c/repo` is read as a Windows path on Windows.
-  - After `cd -`, `popd` or a target built from a variable, the directory is unknown. A command that depends on it is then denied: a push with no explicit refspec, `gh pr create`, a relative env file write, or a uat script. A later `cd` to a known absolute path clears it.
+  - After `cd -`, `popd` or a target built from a variable, the directory is unknown. A command that depends on it is then denied: a push with no explicit refspec, a relative env file write, or a uat script. A later `cd` to a known absolute path clears it.
   - A `cd` that ends in `||`, and a piped `cd` in PowerShell, leave the directory unknown.
 - A line continuation inside a word asks, because it can hide a command. A line that ends in a backslash with no space before it, inside an unquoted heredoc or `$((`, asks even when it is harmless. A quoted delimiter such as `<<'EOF'` avoids that.
 - Rules 5 and 6 apply only in an app: a directory with `.claude/claudalisk.json` at or above it, up to the repository root. Without one they step aside, and so do the CI poll guard and the migration guard (CLA-0097). An unknown directory or an unreadable config keeps them on.

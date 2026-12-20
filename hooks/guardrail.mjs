@@ -14,7 +14,7 @@ export const RULES = [
   { id: 3, decision: 'deny', adr: 'CLA-0029, CLA-0033', enforcedBy: [HOOK, 'structural'], summary: 'A container tool or database client may not name a protected uat, proxy or runners resource, or point into a registered runners config folder.' },
   { id: 4, decision: 'deny', adr: 'CLA-0030, CLA-0031, CLA-0066', enforcedBy: ['guarded by the script', HOOK], summary: 'Only the guarded deploy and backup scripts run against uat; restore and init are the owner\'s.' },
   { id: 5, decision: 'deny', adr: 'CLA-0024', enforcedBy: [HOOK], summary: 'No merging: gh pr merge, the merge API and any push to the default branch.' },
-  { id: 6, decision: 'deny', adr: 'CLA-0023', enforcedBy: [HOOK, 'prompt only'], summary: 'gh pr create only when CI succeeded on the head commit.' },
+  { id: 6, decision: 'deny', adr: 'CLA-0023', enforcedBy: [HOOK], summary: 'No draft pull requests: gh pr create --draft and gh pr ready --undo.' },
   { id: 7, decision: 'deny', adr: 'CLA-0029', enforcedBy: [HOOK, 'structural'], summary: 'Destructive verbs everywhere: volume rm|prune, system prune, down -v, rm -v.' },
   { id: 8, decision: 'deny', adr: 'CLA-0066', enforcedBy: [HOOK, 'CI/test'], summary: 'No shell write of an env file with real values inside a checkout.' },
   { id: 9, decision: 'deny', adr: 'CLA-0083', enforcedBy: [HOOK], summary: 'No opaque PowerShell: -EncodedCommand and iex.' },
@@ -52,7 +52,6 @@ const ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s;
 const MERGE_PATH = /\/pulls\/\d+\/merge(?![\w-])/;
 const SCRIPT_SEPARATORS = /[\s'"`()<>|;&,=]+/;
 const DANGEROUS_BASENAME = /^(?:merge|restore|prune-backups|init)[^\\/]*\.(?:mjs|js|ps1|sh|cmd|bat)$/i;
-const OK_CONCLUSIONS = ['success', 'skipped', 'neutral'];
 const SHORT_VALUED = new Set(['f', 'p', 'c', 'H', 'l']);
 const LONG_VALUED = new Set(['--context', '--host', '--config', '--log-level', '--file', '--project-name', '--project-directory', '--env-file', '--profile', '--ansi', '--parallel', '--progress', '--tlscacert', '--tlscert', '--tlskey', '--workdir']);
 
@@ -73,7 +72,6 @@ function exec(file, args, cwd) {
 }
 
 const realGit = (args, cwd) => exec('git', args, cwd);
-const realGh = (args, cwd) => exec('gh', args, cwd);
 
 export function protectedNames(registry, config) {
   const names = new Set();
@@ -400,45 +398,34 @@ function ghApi(args, ctx) {
   }
 }
 
-function prCreate(g, ctx, cwd) {
-  const args = g.rest;
-  if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) return;
-  if (!cwd) {
-    flag(ctx, 'deny', 6, 'the hook cannot tell the directory (an earlier cd, popd or variable could not be followed), so it cannot find the head commit whose CI it must check (CLA-0023). Run gh pr create from a command that starts in the repository.');
-    return;
-  }
-  let head = null;
+const PR_CREATE_VALUED = new Set(['-t', '--title', '-b', '--body', '-F', '--body-file', '-B', '--base', '-H', '--head', '-a', '--assignee', '-l', '--label', '-m', '--milestone', '-p', '--project', '-r', '--reviewer', '-T', '--template', '-R', '--repo']);
+
+function asksForDraft(args, longFlag, shortFlag) {
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (a === '--head' || a === '-H') head = args[++i];
-    else if (a.startsWith('--head=')) head = a.slice(7);
-    else if (/^-H./.test(a)) head = a.slice(2);
+    if (a === '--') return false;
+    if (PR_CREATE_VALUED.has(a)) { i++; continue; }
+    if (a === longFlag || (a.startsWith(`${longFlag}=`) && a.slice(longFlag.length + 1).toLowerCase() !== 'false')) return true;
+    if (shortFlag && /^-[a-zA-Z]+$/.test(a) && a.includes(shortFlag) && !PR_CREATE_VALUED.has(`-${a[1]}`)) return true;
   }
-  head = head ? head.replace(/^[^:]*:/, '') : 'HEAD';
-  const deny = (text) => flag(ctx, 'deny', 6, `${text} (CLA-0023). Push the fix, run node scripts/verify.mjs until CI is green on the head commit, then open the pull request.`);
-  let sha = '';
-  try { sha = String(ctx.deps.git(['rev-parse', head], cwd)).trim(); } catch { sha = ''; }
-  if (!sha) { deny(`could not resolve the head commit of ${head}`); return; }
-  let runs;
-  try {
-    const body = JSON.parse(ctx.deps.gh(['api', `repos/${g.repo ?? '{owner}/{repo}'}/actions/runs?head_sha=${sha}&per_page=50`], cwd));
-    runs = body.workflow_runs ?? [];
-  } catch (e) {
-    deny(`could not look up the CI runs for ${sha} (${e.message})`);
-    return;
+  return false;
+}
+
+function prDraft(g, ctx) {
+  const args = g.rest;
+  if (g.verb === 'create' && asksForDraft(args, '--draft', 'd')) {
+    flag(ctx, 'deny', 6, 'a draft pull request is never opened (CLA-0023). Open it ready, without --draft: CI runs on the pushed commit either way.');
   }
-  if (runs.length === 0) { deny(`there is no CI run on ${sha}`); return; }
-  const open = runs.filter((r) => r.status !== 'completed');
-  if (open.length) { deny(`CI is still running on ${sha}: ${open.map((r) => r.name).join(', ')}`); return; }
-  const failed = runs.filter((r) => !OK_CONCLUSIONS.includes(r.conclusion));
-  if (failed.length) deny(`CI did not succeed on ${sha}: ${failed.map((r) => `${r.name} ${r.conclusion}`).join(', ')}`);
+  if (g.verb === 'ready' && asksForDraft(args, '--undo', null)) {
+    flag(ctx, 'deny', 6, 'gh pr ready --undo turns the pull request into a draft, which CLA-0023 forbids. Leave it open and push the fix.');
+  }
 }
 
 function gh(args, ctx, cwd) {
   const g = parseGh(args);
-  if (g.group === 'pr' && (g.verb === 'merge' || g.verb === 'create') && !inApp(ctx, cwd)) return;
+  if (g.group === 'pr' && ['merge', 'create', 'ready'].includes(g.verb) && !inApp(ctx, cwd)) return;
   if (g.group === 'pr' && g.verb === 'merge') flag(ctx, 'deny', 5, 'gh pr merge is not for the agent. The owner merges (CLA-0024); report that the pull request is ready instead.');
-  else if (g.group === 'pr' && g.verb === 'create') prCreate(g, ctx, cwd);
+  else if (g.group === 'pr' && (g.verb === 'create' || g.verb === 'ready')) prDraft(g, ctx);
   else if (g.group === 'api') ghApi(g.afterGroup, ctx);
 }
 
@@ -804,7 +791,6 @@ export function decide(input, deps = {}) {
     const resolved = {
       env: process.env,
       git: realGit,
-      gh: realGh,
       protect: () => { throw new Error('the protected resources were not loaded'); },
       inApp: () => true,
       ...deps,

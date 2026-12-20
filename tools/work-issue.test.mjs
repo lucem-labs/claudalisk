@@ -60,8 +60,10 @@ test('no branch gives the worktree command at step 2', () => {
   assert.match(r.next, /git worktree add -b issue-16-work-issue-skill \.\.\/claudalisk-16 origin\/main/);
 });
 
-test('a branch without a pull request is steps 3 to 5', () => {
+test('a branch without a pull request is step 3, which opens it at the first push', () => {
   assert.equal(lifecycleStep(facts({ pr: null })).step, 3);
+  assert.match(lifecycleStep(facts({ pr: null })).next, /gh pr create --base main --title "[^"]+" --body "Closes #16"/);
+  assert.doesNotMatch(lifecycleStep(facts({ pr: null })).next, /--draft/);
   assert.match(lifecycleStep(facts({ pr: null, worktree: null })).next, /no worktree/);
 });
 

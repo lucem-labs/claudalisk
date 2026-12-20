@@ -122,9 +122,9 @@ export function lifecycleStep(facts) {
   if (!pr) {
     return {
       step: 3,
-      title: 'Plan, implement, verify and review (steps 3 to 5)',
-      next: `Work in ${facts.worktree ?? `branch ${facts.branch}, which has no worktree`}: write the brief, run the implementer, verify on dev, then review.`,
-      adrs: ['CLA-0074', 'CLA-0076', 'CLA-0029', 'CLA-0023'],
+      title: 'Plan and implement; the pull request opens at the first push',
+      next: `Work in ${facts.worktree ?? `branch ${facts.branch}, which has no worktree`}: write the brief and run the implementer, which opens the pull request after its first push. If the branch is already pushed, open it now, never as a draft: gh pr create --base main --title "${issue.title.replace(/["`$\\]/g, '')}" --body "Closes #${n}"`,
+      adrs: ['CLA-0074', 'CLA-0076', 'CLA-0023'],
     };
   }
   if (pr.state === 'MERGED') {

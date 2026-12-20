@@ -26,7 +26,7 @@ Rejected: a hand-written `permissions.deny` list of command prefixes per app. Ev
 | 3 | A container tool or database client naming a protected resource, or pointing into a registered runners config folder | deny | CLA-0029, CLA-0033, CLA-0086 |
 | 4 | Guarded uat scripts: only deploy and backup run against uat; restore and init are the owner's | deny | CLA-0030, CLA-0031, CLA-0066 |
 | 5 | Merging: `gh pr merge`, the merge API, pushes to the default branch | deny | CLA-0024 |
-| 6 | `gh pr create` only when CI succeeded on the head commit | deny | CLA-0023 |
+| 6 | No draft pull requests: `gh pr create --draft`, `gh pr ready --undo` | deny | CLA-0023 |
 | 7 | Destructive verbs: `volume rm\|prune`, `system prune`, `down -v`, `rm -v` | deny | CLA-0029 |
 | 8 | Shell writes of an env file with real values inside a checkout | deny | CLA-0066 |
 | 9 | Opaque PowerShell: `-EncodedCommand`, `iex` | deny | CLA-0083 |
@@ -39,7 +39,6 @@ Rejected: a hand-written `permissions.deny` list of command prefixes per app. Ev
 | 16 | `runners.mjs` `init`, `up`, `enroll`, `app create` or `group --apply`; a shell write into a registered runners config folder | ask | CLA-0033, CLA-0086 |
 
   - Every rule is a speed bump. In rule 3 the uat volume is also external, so Compose cannot remove it.
-  - In rule 6, the hook checks CI. That dev was verified and the review was done stays prompt only.
   - Rule 16 also covers shell writes, and `hooks/stack-config-guard.mjs` asks the same for Edit, Write and MultiEdit (CLA-0086).
   - Commands in a config's `ownerOnlyCommands` are denied, and those in `askCommands` ask.
 - **A hook sees only the top-level command.** A script that runs Compose inside itself guards itself (CLA-0030, CLA-0031).
