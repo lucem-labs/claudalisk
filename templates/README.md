@@ -138,7 +138,7 @@ The harness in `app/frontend/e2e/harness` builds the API, starts PostgreSQL thro
 - **Background workers.** The API under test runs with `Jobs__WorkersEnabled=false` and `Scheduling__Enabled=false`. A spec that needs them imports `test` from `./harness/fixtures` and calls `startWorkers()`, which starts a second API with workers on against the same database until the test ends. Tag that spec `@serial`, because its workers drain every queued job.
 - **Serial specs.** Add `@serial` to the title of a spec that reads global state or writes to a singleton aggregate. The `serial` project runs those with one worker.
 
-Pin `@playwright/test` in `frontend/package.json` to the exact version of the browsers in the shared runner image, currently `1.63.0` (the Dockerfile of github-runner-dind). When the image moves, every app bumps the pin together. On GitHub-hosted runners the job installs the browser for the pinned version.
+Pin `@playwright/test` in `frontend/package.json` to the exact version of the browsers in the shared runner image, currently `1.66.1` (the Dockerfile of github-runner-dind). When the image moves, every app bumps the pin together. On GitHub-hosted runners the job installs the browser for the pinned version.
 
 `verify.mjs` reads the failures from the annotations of the failed CI jobs, so each job has to produce them:
 
