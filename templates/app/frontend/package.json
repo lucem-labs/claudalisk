@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@feature-sliced/steiger-plugin": "0.8.2",
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.1",
     "@testcontainers/postgresql": "12.2.1",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
