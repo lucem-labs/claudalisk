@@ -143,7 +143,7 @@ Pin `@playwright/test` in `frontend/package.json` to the exact version of the br
 `verify.mjs` reads the failures from the annotations of the failed CI jobs, so each job has to produce them:
 
 - Name each job after its layer, such as `backend`, `frontend` or `e2e`, so the layer flags can find it.
-- `setup-dotnet` and `setup-node` register problem matchers that turn .NET compiler and `tsc` errors into annotations, so `ci.yml` uses them even where the runner image has the tools. `setup-dotnet` therefore runs unguarded in `backend` and `e2e`, for its problem matcher; only `security` guards it with `runner.environment == 'github-hosted'`. The `setup-node` steps use Node 24, the major of the runner image.
+- The runner image has .NET and Node 24, so `setup-dotnet` and `setup-node` run on GitHub-hosted runners only (`runner.environment == 'github-hosted'`). On the self-hosted runners `setup-node` would download Node in every job, because it doesn't look for the image's copy. The `frontend` job is the exception: it always runs `setup-node`, which registers the problem matcher that turns `tsc` errors into annotations, and passes a version only on GitHub-hosted runners. Without a version, the action downloads nothing.
 - Vitest adds its `github-actions` reporter in GitHub Actions. If the app sets `reporters`, list `github-actions` too.
 - Give Playwright the `github` reporter in CI, such as `reporter: process.env.CI ? [['github'], ['list']] : 'list'`.
 - `no-comments.mjs` needs a `--skip` for each generated or vendored path. Add them to the `scripts` job.
