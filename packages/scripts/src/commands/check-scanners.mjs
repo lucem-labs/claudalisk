@@ -7,6 +7,7 @@ export const USAGE = 'Usage: node scripts/check-scanners.mjs --tool <name>[,<nam
 export const SCANNERS = {
   betterleaks: { variable: 'CI_SCANNER_BETTERLEAKS', versionArgs: ['version'] },
   'osv-scanner': { variable: 'CI_SCANNER_OSV_SCANNER', versionArgs: ['--version'] },
+  semgrep: { variable: 'CI_SCANNER_SEMGREP', versionArgs: ['--version'] },
   trivy: { variable: 'CI_SCANNER_TRIVY', versionArgs: ['--version'] },
   uv: { variable: 'CI_SCANNER_UV', versionArgs: ['--version'] },
   zizmor: { variable: 'CI_SCANNER_ZIZMOR', versionArgs: ['--version'] },
