@@ -51,15 +51,17 @@ test('every job of ci, base and security has a timeout, and all but the ZAP job 
   }
 });
 
-test('every job that runs npm sets up Node 24 before it', () => {
+test('every job that runs npm downloads Node 24 before it on GitHub-hosted runners only', () => {
+  const hosted = "runner.environment == 'github-hosted'";
   for (const workflow of [ci, base, security]) {
     for (const [id, job] of jobsOf(workflow)) {
       const runsNpm = job.steps.findIndex((step) => /(?:^|\s)npm /.test(step.run ?? ''));
       if (runsNpm < 0) continue;
       const setup = job.steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@'));
       assert.ok(setup >= 0 && setup < runsNpm, id);
-      assert.equal(job.steps[setup].with['node-version'], 24, id);
-      assert.equal(job.steps[setup].if, undefined, id);
+      const registersMatchers = workflow === ci && id === 'frontend';
+      assert.equal(job.steps[setup].with['node-version'], registersMatchers ? `\${{ ${hosted} && '24' || '' }}` : 24, id);
+      assert.equal(job.steps[setup].if, registersMatchers ? undefined : hosted, id);
     }
   }
 });
